@@ -55,123 +55,11 @@ from statsmodels.stats.diagnostic import het_breuschpagan
 from statsmodels.stats.stattools import durbin_watson
 import statsmodels.api as sm
 from itertools import combinations
+import config
+import utils
+from data.preprocessor import prepare_data
 
 warnings.filterwarnings('ignore')
-
-# =============================================================================
-# CONFIGURATION - edit these to match your file
-# =============================================================================
-DATA_FILE      = "gazi_bay_rhizophora_mucronata_allometry_data.csv"   # your CSV filename
-OUTPUT_DIR     = "outputs"                    # results folder
-B_BOOTSTRAP    = 5000                         # bootstrap iterations
-ALPHA          = 0.05                         # significance level
-CI_LEVEL       = 0.95                         # confidence/prediction interval
-RANDOM_SEED    = 42                           # reproducibility
-
-# Cohorts to process - set to None to process all, or list e.g. [5, 12]
-COHORTS        = None   # e.g. [5] to run only 5-year cohort
-
-# =============================================================================
-# COLOUR PALETTE (consistent across all figures)
-# =============================================================================
-COLOURS = {
-    'ols'        : '#1E3A5F',   # dark navy
-    'wls'        : '#C0392B',   # deep red
-    'ci'         : '#2980B9',   # blue
-    'pi'         : '#85C1E9',   # light blue
-    'scatter'    : '#2ECC71',   # green
-    'residual'   : '#E67E22',   # orange
-    'bootstrap'  : '#8E44AD',   # purple
-    'grid'       : '#ECF0F1',
-}
-
-# =============================================================================
-# HELPER UTILITIES
-# =============================================================================
-
-def make_output_dir():
-    os.makedirs(OUTPUT_DIR, exist_ok=True)
-
-def sep(char='=', n=72):
-    return char * n
-
-def section(title):
-    print(f"\n{sep()}")
-    print(f"  {title}")
-    print(sep())
-
-def subsection(title):
-    print(f"\n  {'-'*60}")
-    print(f"  {title}")
-    print(f"  {'-'*60}")
-
-def fmt(val, decimals=4):
-    if val is None or (isinstance(val, float) and np.isnan(val)):
-        return "N/A"
-    return f"{val:.{decimals}f}"
-
-# =============================================================================
-# DATA LOADING AND PREPARATION
-# =============================================================================
-
-def load_data(filepath):
-    """Load and validate the harmonised dataset."""
-    section("DATA LOADING AND VALIDATION")
-
-    if not os.path.exists(filepath):
-        print(f"\n  ERROR: File not found: {filepath}")
-        print(f"  Please place your CSV file in: {os.path.abspath('.')}")
-        sys.exit(1)
-
-    df = pd.read_csv(filepath)
-    print(f"\n  File loaded: {filepath}")
-    print(f"  Total records: {len(df)}")
-    print(f"  Columns found: {list(df.columns)}")
-
-    # Normalise column names
-    df.columns = df.columns.str.lower().str.strip()
-
-    # Check required columns
-    required = ['cohort', 'dbh', 'agb']
-    missing = [c for c in required if c not in df.columns]
-    if missing:
-        print(f"\n  ERROR: Missing required columns: {missing}")
-        print(f"  Required columns: {required}")
-        sys.exit(1)
-
-    has_height = 'height' in df.columns
-
-    # Type coercion
-    for col in ['dbh', 'agb'] + (['height'] if has_height else []):
-        df[col] = pd.to_numeric(df[col], errors='coerce')
-    df['cohort'] = pd.to_numeric(df['cohort'], errors='coerce').astype(int)
-
-    # Report missing values
-    print(f"\n  Missing values per column:")
-    print(df[['cohort','dbh','agb'] + (['height'] if has_height else [])
-             ].isnull().sum().to_string(header=False))
-
-    # Drop rows with missing key variables
-    before = len(df)
-    df = df.dropna(subset=['dbh', 'agb'])
-    after = len(df)
-    if before != after:
-        print(f"\n  WARNING: Dropped {before-after} rows with missing DBH or AGB")
-
-    # Remove non-positive values (log transformation requires > 0)
-    for col in ['dbh', 'agb'] + (['height'] if has_height else []):
-        n_nonpos = (df[col] <= 0).sum()
-        if n_nonpos > 0:
-            print(f"  WARNING: {n_nonpos} non-positive values in {col} - removed")
-            df = df[df[col] > 0]
-
-    # Cohort summary
-    print(f"\n  Cohort summary:")
-    for cohort, grp in df.groupby('cohort'):
-        print(f"    {cohort}-year cohort: n = {len(grp)}")
-
-    print(f"\n  OK: Data validation complete. {len(df)} records ready.")
-    return df, has_height
 
 # =============================================================================
 # DESCRIPTIVE STATISTICS
@@ -179,7 +67,7 @@ def load_data(filepath):
 
 def descriptive_statistics(df, cohort, has_height):
     """Compute and display descriptive statistics for one cohort."""
-    subsection(f"DESCRIPTIVE STATISTICS - {cohort}-YEAR COHORT")
+    utils.subsection(f"DESCRIPTIVE STATISTICS - {cohort}-YEAR COHORT")
 
     cols = ['dbh', 'agb'] + (['height'] if has_height else [])
     stats_rows = []
@@ -322,14 +210,12 @@ def breusch_pagan_test(ols_result):
     # het_breuschpagan returns (lm_stat, lm_p, fstat, f_p)
     lm_stat, lm_p, fstat, f_p = het_breuschpagan(resid, X)
 
-    heteroscedastic = lm_p < ALPHA
+    heteroscedastic = lm_p < config.ALPHA
 
     print(f"\n  Breusch-Pagan Test:")
     print(f"    LM statistic : {lm_stat:.4f}")
     print(f"    p-value      : {lm_p:.4f}")
-    print(f"    Decision     : {'WARNING: HETEROSCEDASTICITY DETECTED -> WLS will be applied'
-                                if heteroscedastic
-                                else 'OK: Homoscedasticity assumption not violated -> OLS retained'}")
+    print(f"    Decision     : {'WARNING: HETEROSCEDASTICITY DETECTED -> WLS will be applied' if heteroscedastic else 'OK: Homoscedasticity assumption not violated -> OLS retained'}")
 
     return lm_stat, lm_p, heteroscedastic
 
@@ -395,8 +281,8 @@ def run_wls(X, y, ols_result, labels, dbh_vals):
 # STEP 3: BOOTSTRAP (B = 5,000)
 # =============================================================================
 
-def bootstrap_model(X, y, B=B_BOOTSTRAP, use_wls=False,
-                    dbh_vals=None, seed=RANDOM_SEED):
+def bootstrap_model(X, y, B= config.B_BOOTSTRAP, use_wls=False,
+                    dbh_vals=None, seed= config.RANDOM_SEED):
     """
     Non-parametric bootstrap resampling.
     Returns 95% percentile CIs for all parameters and R2.
@@ -433,7 +319,7 @@ def bootstrap_model(X, y, B=B_BOOTSTRAP, use_wls=False,
     r2s    = r2s[valid]
     n_valid = valid.sum()
 
-    lo, hi = (1 - CI_LEVEL) / 2 * 100, (1 + CI_LEVEL) / 2 * 100
+    lo, hi = (1 - config.CI_LEVEL) / 2 * 100, (1 + config.CI_LEVEL) / 2 * 100
 
     ci_params = np.percentile(params, [lo, hi], axis=0)
     ci_r2     = np.percentile(r2s,   [lo, hi])
@@ -531,7 +417,7 @@ def compute_rmse_kg(y_kg_true, y_kg_pred):
 # STEP 6: PREDICTION INTERVALS
 # =============================================================================
 
-def prediction_intervals(fit_result, X_new, sf, ci_level=CI_LEVEL):
+def prediction_intervals(fit_result, X_new, sf, ci_level= config.CI_LEVEL):
     """
     Compute 95% CI (mean prediction) and 95% PI (individual tree).
 
@@ -691,7 +577,7 @@ def run_pipeline(df, model_form, cohort, has_height):
 
     # --- STEP 2: WLS (conditional) ---
     if heteroscedastic:
-        print(f"\n  STEP 2: Weighted Least Squares (BP p={bp_p:.4f} < {ALPHA})")
+        print(f"\n  STEP 2: Weighted Least Squares (BP p={bp_p:.4f} < {config.ALPHA})")
         wls = run_wls(X, y, ols, labels, dbh_vals)
         final = wls
         estimator = 'WLS'
@@ -705,15 +591,15 @@ def run_pipeline(df, model_form, cohort, has_height):
         print(f"\n  WLS: R2={wls['r2']:.4f}  Adj.R2={wls['r2_adj']:.4f}  "
               f"AIC={wls['aic']:.3f}  RMSE(log)={wls['rmse_log']:.4f}")
     else:
-        print(f"\n  STEP 2: WLS not required (BP p={bp_p:.4f} >= {ALPHA})")
+        print(f"\n  STEP 2: WLS not required (BP p={bp_p:.4f} >= {config.ALPHA})")
         wls = None
         final = ols
         estimator = 'OLS'
 
     # --- STEP 3: BOOTSTRAP ---
-    print(f"\n  STEP 3: Bootstrap (B = {B_BOOTSTRAP:,})")
+    print(f"\n  STEP 3: Bootstrap (B = {config.B_BOOTSTRAP :,})")
     boot = bootstrap_model(
-        X, y, B=B_BOOTSTRAP,
+        X, y, B= config.B_BOOTSTRAP,
         use_wls=heteroscedastic,
         dbh_vals=dbh_vals
     )
@@ -930,7 +816,7 @@ def rank_eligible_models(results_list):
     return df_sel, top_ranked_result
 
 def print_model_comparison(df_sel, cohort):
-    subsection(f"MODEL COMPARISON TABLE - {cohort}-YEAR COHORT")
+    utils.subsection(f"MODEL COMPARISON TABLE - {cohort}-YEAR COHORT")
     # Performance metrics
     cols = ['model_form','estimator','n','r2','r2_adj','aic',
             'loocv_r2','delta_r2','rmse_kg','sf','bp_p']
@@ -975,7 +861,7 @@ def plot_cohort(cohort_results, top_ranked_result, cohort):
 
     # Panel 1 - Log-log scatter with regression line
     ax1 = fig.add_subplot(gs[0, 0])
-    ax1.scatter(r['X'][:, 1], y, color=COLOURS['scatter'],
+    ax1.scatter(r['X'][:, 1], y, color= config.COLOURS['scatter'],
                 edgecolors='white', zorder=3, s=60, label='Observed')
     x_line = np.linspace(r['X'][:, 1].min(), r['X'][:, 1].max(), 100)
     if r['model_form'] == 'dbh':
@@ -987,16 +873,16 @@ def plot_cohort(cohort_results, top_ranked_result, cohort):
             if r['X'].shape[1] == 3 else
             np.column_stack([np.ones(100), x_line])
         )
-    ax1.plot(x_line, y_line, color=COLOURS['ols'], lw=2, label=r['estimator'])
+    ax1.plot(x_line, y_line, color= config.COLOURS['ols'], lw=2, label=r['estimator'])
     ax1.set_xlabel('ln(DBH)', fontsize=9)
     ax1.set_ylabel('ln(AGB)', fontsize=9)
     ax1.set_title('Log-log Regression', fontsize=10)
     ax1.legend(fontsize=8)
-    ax1.grid(True, color=COLOURS['grid'], alpha=0.8)
+    ax1.grid(True, color= config.COLOURS['grid'], alpha=0.8)
 
     # Panel 2 - Observed vs Predicted (kg scale)
     ax2 = fig.add_subplot(gs[0, 1])
-    ax2.scatter(y_kg, y_pred, color=COLOURS['ci'],
+    ax2.scatter(y_kg, y_pred, color= config.COLOURS['ci'],
                 edgecolors='white', zorder=3, s=60)
     lim = [min(y_kg.min(), y_pred.min()) * 0.9,
            max(y_kg.max(), y_pred.max()) * 1.1]
@@ -1006,7 +892,7 @@ def plot_cohort(cohort_results, top_ranked_result, cohort):
     ax2.set_title('Observed vs Predicted (kg)', fontsize=10)
     ax2.set_xlim(lim); ax2.set_ylim(lim)
     ax2.legend(fontsize=8)
-    ax2.grid(True, color=COLOURS['grid'], alpha=0.8)
+    ax2.grid(True, color= config.COLOURS['grid'], alpha=0.8)
 
     # Panel 3 - Prediction intervals across DBH range
     ax3 = fig.add_subplot(gs[0, 2])
@@ -1014,68 +900,68 @@ def plot_cohort(cohort_results, top_ranked_result, cohort):
         dbh_r = r['dbh_range']
         pc    = r['pi_curve']
         ax3.fill_between(dbh_r, pc['pi_lower_kg'], pc['pi_upper_kg'],
-                         alpha=0.2, color=COLOURS['pi'], label='95% PI')
+                         alpha=0.2, color= config.COLOURS['pi'], label= '95% PI')
         ax3.fill_between(dbh_r, pc['ci_lower_kg'], pc['ci_upper_kg'],
-                         alpha=0.4, color=COLOURS['ci'], label='95% CI')
+                         alpha=0.4, color= config.COLOURS['ci'], label= '95% CI')
         ax3.plot(dbh_r, pc['y_hat_kg'],
-                 color=COLOURS['ols'], lw=2, label='Predicted')
+                 color= config.COLOURS['ols'], lw=2, label= 'Predicted')
         # Use raw DBH for all model forms
         dbh_obs = np.exp(r['X'][:, 1]) if r['model_form'] == 'dbh' else r['dbh_vals']
-        ax3.scatter(dbh_obs, y_kg, color=COLOURS['scatter'],
+        ax3.scatter(dbh_obs, y_kg, color= config.COLOURS['scatter'],
                     edgecolors='white', zorder=3, s=60, label='Observed')
     ax3.set_xlabel('DBH (cm)', fontsize=9)
     ax3.set_ylabel('AGB (kg)', fontsize=9)
     ax3.set_title('Prediction & Confidence Intervals', fontsize=10)
     ax3.legend(fontsize=7)
-    ax3.grid(True, color=COLOURS['grid'], alpha=0.8)
+    ax3.grid(True, color= config.COLOURS['grid'], alpha=0.8)
 
     # Panel 4 - Residuals vs Fitted
     ax4 = fig.add_subplot(gs[1, 0])
-    ax4.scatter(y_hat, resid, color=COLOURS['residual'],
+    ax4.scatter(y_hat, resid, color= config.COLOURS['residual'],
                 edgecolors='white', zorder=3, s=60)
     ax4.axhline(0, color='black', lw=1, linestyle='--')
     ax4.set_xlabel('Fitted values (log scale)', fontsize=9)
     ax4.set_ylabel('Residuals', fontsize=9)
     ax4.set_title('Residuals vs Fitted', fontsize=10)
-    ax4.grid(True, color=COLOURS['grid'], alpha=0.8)
+    ax4.grid(True, color= config.COLOURS['grid'], alpha=0.8)
 
     # Panel 5 - Q-Q plot
     ax5 = fig.add_subplot(gs[1, 1])
     (osm, osr), (slope, intercept, _) = stats.probplot(resid, dist='norm')
-    ax5.scatter(osm, osr, color=COLOURS['residual'],
+    ax5.scatter(osm, osr, color= config.COLOURS['residual'],
                 edgecolors='white', zorder=3, s=60)
     line_x = np.array([osm[0], osm[-1]])
     ax5.plot(line_x, slope * line_x + intercept,
-             color=COLOURS['ols'], lw=2)
+             color= config.COLOURS['ols'], lw=2)
     sw_stat, sw_p = stats.shapiro(resid)
     ax5.set_xlabel('Theoretical Quantiles', fontsize=9)
     ax5.set_ylabel('Sample Quantiles', fontsize=9)
     ax5.set_title(f'Normal Q-Q Plot\n(Shapiro-Wilk: W={sw_stat:.3f}, p={sw_p:.3f})',
                   fontsize=10)
-    ax5.grid(True, color=COLOURS['grid'], alpha=0.8)
+    ax5.grid(True, color= config.COLOURS['grid'], alpha=0.8)
 
     # Panel 6 - Residual histogram
     ax6 = fig.add_subplot(gs[1, 2])
     ax6.hist(resid, bins=min(10, r['n']//2 + 1),
-             color=COLOURS['residual'], edgecolor='white', alpha=0.8)
+             color= config.COLOURS['residual'], edgecolor= 'white', alpha=0.8)
     x_norm = np.linspace(resid.min(), resid.max(), 100)
     ax6_twin = ax6.twinx()
     ax6_twin.plot(x_norm, stats.norm.pdf(x_norm, resid.mean(), resid.std()),
-                  color=COLOURS['ols'], lw=2)
+                  color= config.COLOURS['ols'], lw=2)
     ax6_twin.set_yticks([])
     ax6.set_xlabel('Residuals', fontsize=9)
     ax6.set_ylabel('Frequency', fontsize=9)
     ax6.set_title('Residual Distribution', fontsize=10)
-    ax6.grid(True, color=COLOURS['grid'], alpha=0.8)
+    ax6.grid(True, color= config.COLOURS['grid'], alpha=0.8)
 
     # Panel 7 - Bootstrap distribution of beta1
     ax7 = fig.add_subplot(gs[2, 0])
     boot_b1 = r['bootstrap']['params_dist'][:, 1]
-    ax7.hist(boot_b1, bins=50, color=COLOURS['bootstrap'],
+    ax7.hist(boot_b1, bins=50, color= config.COLOURS['bootstrap'],
              edgecolor='white', alpha=0.8)
     ci_lo = r['bootstrap']['ci_params'][0, 1]
     ci_hi = r['bootstrap']['ci_params'][1, 1]
-    ax7.axvline(r['final']['params'][1], color=COLOURS['ols'],
+    ax7.axvline(r['final']['params'][1], color= config.COLOURS['ols'],
                 lw=2, linestyle='-', label=f'Point={r["final"]["params"][1]:.3f}')
     ax7.axvline(ci_lo, color='red', lw=1.5, linestyle='--',
                 label=f'95% CI [{ci_lo:.3f}, {ci_hi:.3f}]')
@@ -1084,16 +970,16 @@ def plot_cohort(cohort_results, top_ranked_result, cohort):
                else 'allometric exponent')
     ax7.set_xlabel(rf'$\beta_1$ ({b1_desc})', fontsize=9)
     ax7.set_ylabel('Frequency', fontsize=9)
-    ax7.set_title(f'Bootstrap Distribution of $\\beta_1$\n(B={B_BOOTSTRAP:,})', fontsize=10)
+    ax7.set_title(f'Bootstrap Distribution of $\\beta_1$\n(B={config.B_BOOTSTRAP :,})', fontsize=10)
     ax7.legend(fontsize=7)
-    ax7.grid(True, color=COLOURS['grid'], alpha=0.8)
+    ax7.grid(True, color= config.COLOURS['grid'], alpha=0.8)
 
     # Panel 8 - LOOCV: predicted vs observed
     ax8 = fig.add_subplot(gs[2, 1])
     valid_mask = ~np.isnan(r['loocv_predictions'])
     y_cv_valid = r['loocv_predictions'][valid_mask]
     y_true_cv  = r['y'][valid_mask]
-    ax8.scatter(y_true_cv, y_cv_valid, color=COLOURS['bootstrap'],
+    ax8.scatter(y_true_cv, y_cv_valid, color= config.COLOURS['bootstrap'],
                 edgecolors='white', zorder=3, s=60)
     lim2 = [min(y_true_cv.min(), y_cv_valid.min()) * 0.95,
             max(y_true_cv.max(), y_cv_valid.max()) * 1.05]
@@ -1102,13 +988,13 @@ def plot_cohort(cohort_results, top_ranked_result, cohort):
     ax8.set_ylabel('LOOCV Predicted ln(AGB)', fontsize=9)
     ax8.set_title(f'LOOCV Validation\n($R^2$={r["loocv_r2"]:.4f}, '
                   f'$\\Delta R^2$={r["delta_r2"]:.4f})', fontsize=10)
-    ax8.grid(True, color=COLOURS['grid'], alpha=0.8)
+    ax8.grid(True, color= config.COLOURS['grid'], alpha=0.8)
 
     # Panel 9 - Cook's Distance
     ax9 = fig.add_subplot(gs[2, 2])
     cooks = r['influence']['cooks_d']
     ax9.bar(range(1, r['n']+1), cooks,
-            color=COLOURS['residual'], edgecolor='white', alpha=0.8)
+            color= config.COLOURS['residual'], edgecolor= 'white', alpha=0.8)
     thresh_c = 4 / r['n']
     ax9.axhline(thresh_c, color='red', lw=1.5, linestyle='--',
                 label=f'Threshold = 4/n = {thresh_c:.3f}')
@@ -1116,10 +1002,10 @@ def plot_cohort(cohort_results, top_ranked_result, cohort):
     ax9.set_ylabel("Cook's Distance", fontsize=9)
     ax9.set_title("Cook's Distance\n(influence diagnostics)", fontsize=10)
     ax9.legend(fontsize=8)
-    ax9.grid(True, color=COLOURS['grid'], alpha=0.8)
+    ax9.grid(True, color= config.COLOURS['grid'], alpha=0.8)
 
     plt.tight_layout(rect=[0, 0, 1, 0.96])
-    fname = f"{OUTPUT_DIR}/{cohort}yr_{r['model_form']}_diagnostics.png"
+    fname = f"{config.OUTPUT_DIR}/{cohort}yr_{r['model_form']}_diagnostics.png"
     plt.savefig(fname, dpi=150, bbox_inches='tight')
     plt.close()
     print(f"\n  Figure saved: {fname}")
@@ -1130,7 +1016,7 @@ def plot_cohort(cohort_results, top_ranked_result, cohort):
 
 def export_results(all_results, df_original):
     """Export comprehensive results to Excel workbook."""
-    fname = f"{OUTPUT_DIR}/allometric_pipeline_results.xlsx"
+    fname = f"{config.OUTPUT_DIR}/allometric_pipeline_results.xlsx"
 
     with pd.ExcelWriter(fname, engine='openpyxl') as writer:
 
@@ -1228,20 +1114,20 @@ def export_results(all_results, df_original):
 # =============================================================================
 
 def main():
-    np.random.seed(RANDOM_SEED)
-    make_output_dir()
+    np.random.seed(config.RANDOM_SEED)
+    utils.make_output_dir()
 
-    print(sep())
+    print(utils.sep())
     print("  UNCERTAINTY-AWARE ALLOMETRIC MODELLING PIPELINE")
     print("  Six-Step Integrated Analytical Pipeline")
-    print(sep())
+    print(utils.sep())
 
     # Load data
-    df, has_height = load_data(DATA_FILE)
+    df, has_height = prepare_data(config.DATA_FILE)
 
     # Determine cohorts to process
     available_cohorts = sorted(df['cohort'].unique().tolist())
-    cohorts_to_run    = COHORTS if COHORTS else available_cohorts
+    cohorts_to_run    = config.COHORTS if config.COHORTS else available_cohorts
     print(f"\n  Cohorts to process: {cohorts_to_run}")
     print(f"  Height data available: {has_height}")
 
@@ -1256,7 +1142,7 @@ def main():
 
     # Process each cohort
     for cohort in cohorts_to_run:
-        section(f"COHORT: {cohort}-YEAR-OLD STAND")
+        utils.section(f"COHORT: {cohort}-YEAR-OLD STAND")
 
         cohort_df = df[df['cohort'] == cohort].copy().reset_index(drop=True)
         n = len(cohort_df)
@@ -1289,7 +1175,7 @@ def main():
 
     # Cross-cohort comparison
     if len(all_results) > 1:
-        section("CROSS-COHORT COMPARISON - TOP-RANKED ELIGIBLE EQUATIONS")
+        utils.section("CROSS-COHORT COMPARISON - TOP-RANKED ELIGIBLE EQUATIONS")
         comp_rows = []
         for cohort, rlist in all_results.items():
             # Use the top-ranked eligible equation per cohort.
@@ -1321,12 +1207,12 @@ def main():
     # Export to Excel
     export_results(all_results, df)
 
-    section("PIPELINE COMPLETE")
-    print(f"  All results saved to: {os.path.abspath(OUTPUT_DIR)}/")
+    utils.section("PIPELINE COMPLETE")
+    print(f"  All results saved to: {os.path.abspath(config.OUTPUT_DIR)}/")
     print(f"  Files generated:")
-    for f in os.listdir(OUTPUT_DIR):
+    for f in os.listdir(config.OUTPUT_DIR):
         print(f"    - {f}")
-    print(f"\n{sep()}\n")
+    print(f"\n{utils.sep()}\n")
 
 # =============================================================================
 
