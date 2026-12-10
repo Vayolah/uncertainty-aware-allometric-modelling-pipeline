@@ -1,15 +1,25 @@
 DATA USE AND REDISTRIBUTION NOTICE
 
-Dataset:
-gazi_bay_rhizophora_mucronata_allometry_data.csv
+Dataset: gazi_bay_rhizophora_mucronata_allometry_data.csv
 
-The original source datasets were used with permission from the data owners.
+The harmonised demonstration dataset comprises destructive-harvest observations
+from restored Rhizophora mucronata stands at Gazi Bay, Kenya. The original data
+were made available to the lead researcher with permission from the respective
+data owners. Public sharing of the harmonised dataset for the limited purposes
+below has been authorised, as confirmed by the lead researcher.
 
-Public redistribution rights were not separately granted. This harmonised file
-is shared solely to support reproducibility of the associated study.
+The dataset is provided specifically for testing and evaluating the accompanying
+Python pipeline, reproducing the analytical workflow and results reported in
+the associated manuscript, and assessing the statistical implementation and
+reproducibility of the software.
 
-Users should consult the original publications and data owners regarding any
-further reuse or redistribution of the underlying data.
+Use for independent research, additional scientific publications, commercial
+applications or any other purpose beyond those specified above requires prior
+permission from the respective data owners. Further redistribution requires
+permission from the relevant rights holders. Users should acknowledge and cite
+the original studies (Kairo, 2001; Tamooh et al., 2009; Kairo et al., 2008;
+Lang'at, 2011, as applicable) and the associated software and manuscript.
 
-This notice applies to the harmonised dataset only. The Python source code in
-the repository is released separately under the MIT License (see LICENSE).
+The MIT licence applies to the Python source code only and does not extend to
+the demonstration dataset. All rights in the original datasets remain with
+their respective rights holders.

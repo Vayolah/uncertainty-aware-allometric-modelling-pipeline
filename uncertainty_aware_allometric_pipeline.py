@@ -12,7 +12,7 @@ METHODOLOGY REFERENCE: Integrated Analytical Pipeline
   Step 3   : Bootstrap resampling (B = 5,000)
   Step 4   : Leave-One-Out Cross-Validation (LOOCV)
   Step 5   : Duan smearing factor (back-transformation bias correction)
-  Step 6   : Prediction intervals (95% CI and 95% PI)
+  Step 6   : Prediction intervals (configurable CI and PI)
   The baseline fit and Steps 1-6 are repeated independently for each
   candidate model form within each cohort, followed by composite ranking.
 
@@ -24,7 +24,7 @@ DATA INTEGRITY NOTE:
 
 USAGE:
   1. Place your harmonised CSV in the same folder as this script.
-  2. Set DATA_FILE below to your CSV's filename.
+  2. Set DATA_FILE in config.py to your CSV's filename.
   3. Run: python uncertainty_aware_allometric_pipeline.py
   4. Results saved to the outputs/ folder.
 
@@ -35,7 +35,7 @@ REQUIRED COLUMNS IN CSV:
   - agb       : above-ground biomass (kg dry weight)
 
 DEPENDENCIES:
-  pip install -r requirements.txt   (Python 3.12 or later)
+  pip install -r requirements.txt   (Python 3.13.5 tested)
 ===============================================================================
 """
 
@@ -59,7 +59,6 @@ import config
 import utils
 from data.preprocessor import prepare_data
 
-warnings.filterwarnings('ignore')
 from methods.modeling import (
     MODEL_NAMES,
     descriptive_statistics,
