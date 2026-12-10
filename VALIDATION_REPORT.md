@@ -5,7 +5,7 @@ This report documents the computational validation and reproducibility testing o
 
 Validation was undertaken to establish numerical consistency with the preceding implementation, evaluate the implemented analytical safeguards and confirm the successful execution in a separate computing environment.
 
-## 2. Data Intergrity
+## 2. Data Integrity
 The harmonised Gazi Bay demonstration dataset was verified against the preceding implementation.
 
 - All 73 destructive-harvest observations were preserved.
@@ -78,7 +78,9 @@ Numerical regression benchmarks are provided in tests/fixtures/.
 ## 7. Reproducing the validation tests
 The automated test suite can be executed from the repository root using:
 
+```bash
 python -m unittest discover -s tests -v
+```
 
 The tests evaluate the implementation against the supplied numerical benchmarks and verify selected input validation and analytical safeguards.
 
