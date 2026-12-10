@@ -3,8 +3,9 @@
 import numpy as np
 import pandas as pd
 import config
+import utils
 from methods.modeling import MODEL_NAMES
-from methods.ranking import rank_eligible_models
+from methods.ranking import rank_eligible_models, ranking_sensitivity
 
 
 def export_results(all_results, df_original):
@@ -35,6 +36,19 @@ def export_results(all_results, df_original):
                     'Smearing Factor'   : round(r['sf'], 6),
                     'BP p-value'        : round(r['bp_p'], 4),
                     'Heteroscedastic'   : r['heteroscedastic'],
+                    'BP statistic': r['bp_stat'],
+                    'Baseline OLS R2': r['ols']['r2'],
+                    'Baseline OLS AIC': r['ols']['aic'],
+                    'Baseline OLS RMSE (log)': r['ols']['rmse_log'],
+                    'Bootstrap requested': r['bootstrap']['B'],
+                    'Bootstrap valid': r['bootstrap']['n_valid'],
+                    'LOOCV valid folds': len(r['loocv_predictions']),
+                    'Height p-value': r['beta2_pval'],
+                    'Beta1 CI width': r['ci_width'],
+                    'CI level': config.CI_LEVEL,
+                    'Bootstrap seed': config.RANDOM_SEED,
+                    'Eligible': (r['model_form'] != 'dbh_h' or (r['beta2_pval'] is not None and np.isfinite(r['beta2_pval']) and r['beta2_pval'] < config.ALPHA)),
+                    'Alpha': config.ALPHA,
                 }
                 # Parameters
                 for i, lbl in enumerate(r['labels']):
@@ -67,6 +81,8 @@ def export_results(all_results, df_original):
             cohort_df['ln_agb_pred'] = best_r['final']['y_hat']
             cohort_df['agb_pred_kg'] = best_r['y_kg_pred']
             cohort_df['residual_log'] = best_r['final']['resid']
+            cohort_df['model_form'] = best_r['model_form']
+            cohort_df['estimator'] = best_r['estimator']
             cohort_df['std_resid']   = best_r['influence']['std_resid']
             cohort_df['leverage']    = best_r['influence']['leverage']
             cohort_df['cooks_d']     = best_r['influence']['cooks_d']
@@ -92,12 +108,20 @@ def export_results(all_results, df_original):
                                        if r.get('h_mean') is not None
                                        else None),
                     'Predicted AGB (kg)' : round(pi['y_hat_kg'][0], 3),
-                    '95% CI lower (kg)' : round(pi['ci_lower_kg'][0], 3),
-                    '95% CI upper (kg)' : round(pi['ci_upper_kg'][0], 3),
-                    '95% PI lower (kg)' : round(pi['pi_lower_kg'][0], 3),
-                    '95% PI upper (kg)' : round(pi['pi_upper_kg'][0], 3),
+                    f'{utils.ci_label()} CI lower (kg)' : round(pi['ci_lower_kg'][0], 3),
+                    f'{utils.ci_label()} CI upper (kg)' : round(pi['ci_upper_kg'][0], 3),
+                    f'{utils.ci_label()} PI lower (kg)' : round(pi['pi_lower_kg'][0], 3),
+                    f'{utils.ci_label()} PI upper (kg)' : round(pi['pi_upper_kg'][0], 3),
                 })
         pd.DataFrame(pi_rows).to_excel(
             writer, sheet_name='Prediction Intervals', index=False)
+
+        ranking_rows, sensitivity_rows = [], []
+        for cohort, results_list in all_results.items():
+            ranked, _ = rank_eligible_models(results_list)
+            ranking_rows.append(ranked.assign(cohort=cohort))
+            sensitivity_rows.append(ranking_sensitivity(ranked).assign(cohort=cohort))
+        pd.concat(ranking_rows, ignore_index=True).to_excel(writer, sheet_name='Ranking', index=False)
+        pd.concat(sensitivity_rows, ignore_index=True).to_excel(writer, sheet_name='Ranking Sensitivity', index=False)
 
     print(f"\n  OK: Results exported to: {fname}")

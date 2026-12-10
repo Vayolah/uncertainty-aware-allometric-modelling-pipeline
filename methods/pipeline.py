@@ -33,8 +33,7 @@ def run_pipeline(df, model_form, cohort, has_height):
 
     n = len(y)
     if n < 5:
-        print(f"  WARNING: Skipped - insufficient observations (n={n})")
-        return None
+        raise ValueError(f"Cohort {cohort}: at least five observations required")
 
     y_kg = np.exp(y)   # original scale AGB
 
@@ -96,7 +95,7 @@ def run_pipeline(df, model_form, cohort, has_height):
 
     # Print point estimates alongside bootstrap CIs
     print(f"\n  Point estimates vs bootstrap CIs:")
-    print(f"  {'Parameter':<25} {'Point Est':>12} {'95% CI':>22}")
+    print(f"  {'Parameter':<25} {'Point Est':>12} {(utils.ci_label()+' CI'):>22}")
     print(f"  {'-'*62}")
     for i, lbl in enumerate(labels):
         lo = boot['ci_params'][0, i]
@@ -160,9 +159,9 @@ def run_pipeline(df, model_form, cohort, has_height):
         else:
             print(f"  At mean DBH = {dbh_mean:.2f} cm and mean H = {h_mean:.2f} m:")
         print(f"    Point prediction : {pi_mean['y_hat_kg'][0]:.3f} kg")
-        print(f"    95% CI           : [{pi_mean['ci_lower_kg'][0]:.3f}, "
+        print(f"    {utils.ci_label()} CI           : [{pi_mean['ci_lower_kg'][0]:.3f}, "
               f"{pi_mean['ci_upper_kg'][0]:.3f}] kg")
-        print(f"    95% PI           : [{pi_mean['pi_lower_kg'][0]:.3f}, "
+        print(f"    {utils.ci_label()} PI           : [{pi_mean['pi_lower_kg'][0]:.3f}, "
               f"{pi_mean['pi_upper_kg'][0]:.3f}] kg")
 
     # Build prediction curve across DBH range
@@ -181,6 +180,9 @@ def run_pipeline(df, model_form, cohort, has_height):
         X_range = None
 
     pi_curve = prediction_intervals(final, X_range, sf) if X_range is not None else None
+
+    if not np.isfinite(y_kg_pred).all() or not np.isfinite(rmse_kg):
+        raise ValueError(f"Non-finite biomass predictions for cohort {cohort}, {model_form}")
 
     # --- INFLUENCE DIAGNOSTICS ---
     influence = influence_diagnostics(final)
@@ -226,6 +228,10 @@ def run_pipeline(df, model_form, cohort, has_height):
     }
 
 def main():
+    if not (0 < config.ALPHA < 1 and 0 < config.CI_LEVEL < 1):
+        raise ValueError("ALPHA and CI_LEVEL must be between zero and one")
+    if not isinstance(config.B_BOOTSTRAP, int) or config.B_BOOTSTRAP < 2:
+        raise ValueError("B_BOOTSTRAP must be an integer >= 2")
     np.random.seed(config.RANDOM_SEED)
     utils.make_output_dir()
 
@@ -239,7 +245,11 @@ def main():
 
     # Determine cohorts to process
     available_cohorts = sorted(df['cohort'].unique().tolist())
-    cohorts_to_run    = config.COHORTS if config.COHORTS else available_cohorts
+    cohorts_to_run    = config.COHORTS if config.COHORTS is not None else available_cohorts
+    if not cohorts_to_run or len(set(cohorts_to_run)) != len(cohorts_to_run):
+        raise ValueError("COHORTS must contain at least one unique cohort or be None")
+    if not set(cohorts_to_run).issubset(available_cohorts):
+        raise ValueError("Requested cohort not present in dataset")
     print(f"\n  Cohorts to process: {cohorts_to_run}")
     print(f"  Height data available: {has_height}")
 
@@ -260,8 +270,7 @@ def main():
         n = len(cohort_df)
 
         if n < 5:
-            print(f"  WARNING: Only {n} observations - cohort skipped.")
-            continue
+            raise ValueError(f"Cohort {cohort}: at least five observations required")
 
         print(f"\n  n = {n} trees")
 
@@ -325,3 +334,4 @@ def main():
     for f in os.listdir(config.OUTPUT_DIR):
         print(f"    - {f}")
     print(f"\n{utils.sep()}\n")
+    return all_results

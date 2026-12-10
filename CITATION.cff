@@ -1,10 +1,9 @@
 cff-version: 1.2.0
-message: "If you use this software or dataset, please cite this repository."
+message: "If you use this software, please cite it using the information provided below."
 title: "Uncertainty-Aware Allometric Modelling Pipeline"
 type: software
-version: 1.1.0
-date-released: "2026-10-26"
-doi: "10.5281/zenodo.22789431"
+version: "1.2.0"
+
 authors:
   - family-names: "Kirui"
     given-names: "Viola C."
@@ -16,20 +15,32 @@ authors:
     given-names: "Caroline"
   - family-names: "Lang'at"
     given-names: "Joseph K. S."
+
 repository-code: "https://github.com/Vayolah/uncertainty-aware-allometric-modelling-pipeline"
+
 license: MIT
+
 keywords:
-  - allometry
-  - biomass
-  - mangroves
+  - Allometric modelling
+  - Uncertainty quantification
+  - Above-ground biomass
+  - Carbon accounting
   - Rhizophora mucronata
-  - carbon MRV
-  - uncertainty
+  - Reproducible workflow
+  - Kenyan mangroves
   - Python
+
 abstract: >-
-  Python implementation of an uncertainty-aware allometric modelling pipeline,
-  comprising a baseline OLS fit and six statistical steps, accompanied by a
-  harmonised Gazi Bay Rhizophora mucronata destructive-harvest dataset for
-  demonstrating biomass equation development and uncertainty reporting.
-  The MIT License applies to the code only; the dataset is shared for
-  reproducibility under the terms in DATA_USE_NOTICE.txt.
+  A modular and reproducible Python-based pipeline for uncertainty-aware
+  allometric biomass model development, evaluation and selection.
+  The pipeline integrates a baseline ordinary least squares fit and six
+  statistical steps, incorporating residual diagnostics, conditional
+  weighted least squares, bootstrap confidence intervals, leave-one-out
+  cross-validation, back-transformation bias correction and prediction
+  intervals, alongside composite model ranking and ranking sensitivity
+  analysis. The software supports transparent biomass model development and
+  is intended to be adaptable to other species and forest ecosystems. Its application
+  is demonstrated using harmonised destructive-harvest data from restored
+  Rhizophora mucronata stands at Gazi Bay, Kenya. The MIT licence applies
+  to the software only. The demonstration dataset is subject to the
+  conditions specified in DATA_USE_NOTICE.txt.

@@ -26,3 +26,7 @@ def fmt(val, decimals=4):
     if val is None or (isinstance(val, float) and np.isnan(val)):
         return "N/A"
     return f"{val:.{decimals}f}"
+
+
+def ci_label():
+    return f'{config.CI_LEVEL:.8%}'.rstrip('%').rstrip('0').rstrip('.') + '%'

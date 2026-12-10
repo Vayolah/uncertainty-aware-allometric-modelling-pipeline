@@ -1,0 +1,67 @@
+cohort,excluded,model,estimator,score,rank,top_tie,top_after_loocv_tiebreak
+5,None,M3a,WLS,6.0,1,True,True
+5,None,M1,WLS,10.0,2,False,False
+5,None,M3b,WLS,14.0,3,False,False
+5,LOOCV R2,M3a,WLS,5.0,1,True,True
+5,LOOCV R2,M1,WLS,8.0,2,False,False
+5,LOOCV R2,M3b,WLS,11.0,3,False,False
+5,Delta R2,M3a,WLS,5.0,1,True,True
+5,Delta R2,M1,WLS,8.0,2,False,False
+5,Delta R2,M3b,WLS,11.0,3,False,False
+5,AIC,M3a,WLS,4.0,1,True,True
+5,AIC,M1,WLS,9.0,2,False,False
+5,AIC,M3b,WLS,11.0,3,False,False
+5,RMSE kg,M3a,WLS,5.0,1,True,True
+5,RMSE kg,M1,WLS,8.0,2,False,False
+5,RMSE kg,M3b,WLS,11.0,3,False,False
+5,Bootstrap CI width,M3a,WLS,5.0,1,True,True
+5,Bootstrap CI width,M1,WLS,7.0,2,False,False
+5,Bootstrap CI width,M3b,WLS,12.0,3,False,False
+6,None,M3b,OLS,8.0,1,True,True
+6,None,M3a,OLS,11.0,2,False,False
+6,None,M2,OLS,12.0,3,False,False
+6,None,M1,OLS,19.0,4,False,False
+6,LOOCV R2,M3b,OLS,7.0,1,True,True
+6,LOOCV R2,M3a,OLS,8.0,2,False,False
+6,LOOCV R2,M2,OLS,10.0,3,False,False
+6,LOOCV R2,M1,OLS,15.0,4,False,False
+6,Delta R2,M3b,OLS,7.0,1,True,True
+6,Delta R2,M3a,OLS,8.0,2,False,False
+6,Delta R2,M2,OLS,10.0,3,False,False
+6,Delta R2,M1,OLS,15.0,4,False,False
+6,AIC,M3b,OLS,6.0,1,True,True
+6,AIC,M3a,OLS,8.0,2,False,False
+6,AIC,M2,OLS,11.0,3,False,False
+6,AIC,M1,OLS,15.0,4,False,False
+6,RMSE kg,M3b,OLS,6.0,1,True,True
+6,RMSE kg,M2,OLS,9.0,2,False,False
+6,RMSE kg,M3a,OLS,10.0,3,False,False
+6,RMSE kg,M1,OLS,15.0,4,False,False
+6,Bootstrap CI width,M3b,OLS,6.0,1,True,True
+6,Bootstrap CI width,M2,OLS,8.0,2,False,False
+6,Bootstrap CI width,M3a,OLS,10.0,3,False,False
+6,Bootstrap CI width,M1,OLS,16.0,4,False,False
+12,None,M3a,OLS,6.0,1,True,True
+12,None,M2,OLS,11.0,2,False,False
+12,None,M3b,OLS,14.0,3,False,False
+12,None,M1,WLS,19.0,4,False,False
+12,LOOCV R2,M3a,OLS,5.0,1,True,True
+12,LOOCV R2,M2,OLS,9.0,2,False,False
+12,LOOCV R2,M3b,OLS,11.0,3,False,False
+12,LOOCV R2,M1,WLS,15.0,4,False,False
+12,Delta R2,M3a,OLS,5.0,1,True,True
+12,Delta R2,M2,OLS,8.0,2,False,False
+12,Delta R2,M3b,OLS,12.0,3,False,False
+12,Delta R2,M1,WLS,15.0,4,False,False
+12,AIC,M3a,OLS,5.0,1,True,True
+12,AIC,M2,OLS,9.0,2,False,False
+12,AIC,M3b,OLS,11.0,3,False,False
+12,AIC,M1,WLS,15.0,4,False,False
+12,RMSE kg,M3a,OLS,4.0,1,True,True
+12,RMSE kg,M2,OLS,10.0,2,False,False
+12,RMSE kg,M3b,OLS,10.0,2,False,False
+12,RMSE kg,M1,WLS,16.0,4,False,False
+12,Bootstrap CI width,M3a,OLS,5.0,1,True,True
+12,Bootstrap CI width,M2,OLS,8.0,2,False,False
+12,Bootstrap CI width,M3b,OLS,12.0,3,False,False
+12,Bootstrap CI width,M1,WLS,15.0,4,False,False

@@ -1,16 +1,8 @@
-import os, utils, sys
-
-# =============================================================================
-# DATA LOADING AND PREPARATION
-# =============================================================================
+"""Locate the input CSV."""
+from pathlib import Path
 
 def load_data(filepath):
-    """Load and validate the harmonised dataset."""
-    utils.section("DATA LOADING AND VALIDATION")
-
-    if not os.path.exists(filepath):
-        print(f"\n  ERROR: File not found: {filepath}")
-        print(f"  Please place your CSV file in: {os.path.abspath('.')}")
-        sys.exit(1)
-
-    return filepath
+    path = Path(filepath)
+    if not path.is_file():
+        raise FileNotFoundError(f'CSV not found: {path.resolve()}')
+    return path
