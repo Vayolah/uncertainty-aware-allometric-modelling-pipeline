@@ -41,7 +41,7 @@ VALIDATION_REPORT.md                      # computational validation evidence
 
 ## Installation and computing environment
 
-The pipeline was tested with Python 3.13.5 on Linux using the exact direct dependencies specified in `requirements.txt`. Successful installation, dependency compatibility and numerical reproducibility were subsequently verified in a clean GitHub Actions environment using Python 3.13. Note: Other operating systems and Python versions have not been verified..
+The pipeline was tested with Python 3.13.5 on Linux using the exact direct dependencies specified in `requirements.txt`. Successful installation, dependency compatibility and numerical reproducibility were subsequently verified in a clean GitHub Actions environment using Python 3.13. Note: Other operating systems and Python versions have not been verified.
 
 Download or clone the **entire repository**, not only the entry-point script, and run the following commands from its root. On Windows:
 
