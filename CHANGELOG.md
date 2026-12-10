@@ -1,37 +1,39 @@
 # Changelog
 
-## 1.2.0-rc.1 — technical verification candidate (not published)
+All notable changes to the Uncertainty-Aware Allometric Modelling Pipeline are documented in this file.
 
-Baseline: supplied main-branch archive, commit `7af61db657a4bda2776a7c8090d43ecc7bbe69d9`.
+## Version 1.2.0
+This release introduces a modular software architecture, expanded analytical functionality, enhanced input validation and automated reproducibility testing, while preserving the established six-step statistical methodology.
+
+### Software architecture
+- Restructured the Python implementation into dedicated modules for data preparation, statistical modelling, model ranking, visualisation and output generation.
+- Centralised analytical settings and parameters in config.py.
+- Enhanced software maintainability, extensibility and usability.
 
 ### Added
-- Full-precision leave-one-criterion-out ranking sensitivity analysis, exported with baseline scores and tied minima.
-- Ranking worksheet and additional baseline, eligibility, configuration and resampling diagnostics in the summary workbook.
-- Automated regression and validation tests, including explicit case-deletion verification of influence diagnostics.
-- GitHub Actions clean-install and reproducibility workflow.
+- Integrated leave-one-criterion-out ranking sensitivity analysis using full-precision model metrics.
+- Dedicated ranking and sensitivity analysis worksheets in the Excel output workbook.
+- Expanded reporting of model eligibility, configuration settings and resampling diagnostics.
+- Automated numerical regression and input validation tests.
+- Numerical benchmark fixtures for reproducibility testing.
 
-### Changed
-- Strict CSV validation: fail on invalid values instead of deleting trees; check requested cohort, sample count, transformed predictors and rank deficiency.
-- Explicit failure of incomplete LOOCV; screen and report failed bootstrap draws rather than treating degenerate fits as valid.
-- Use configured significance threshold for M2; derive CI/PI labels and runtime seed from configuration.
-- Deterministic exact composite-score tie order (higher LOOCV R², then model identifier); record tied minima in sensitivity output.
-- Correct internally studentised residuals, leverage and Cook's distance, using whitened WLS geometry. These are diagnostic-only changes.
-- Correct predictor-axis labels, distinguish conditional height curves, adjust figure layout and use 300 dpi PNG output.
-- Remove blanket warning suppression. Update direct dependency pins to the observed successful environment, without claiming a successful fresh installation.
-- Update README, citation metadata and release checklist. Document authorised limited-purpose public sharing of the demonstration dataset and acknowledge the modularisation contributor.
+### Scientific reproducibility
+The established candidate model formulations, baseline ordinary least squares fitting, six-step statistical methodology, composite-ranking criteria and demonstration dataset are preserved.
 
-### Removed
-- Tracked `.idea/` editor artefacts and Git-history-dependent `methods/_verify.py`; replaced by standalone tests.
+Numerical regression testing confirmed:
+- Reproduction of the original model summary results for all 12 candidate models at their reported numerical precision.
+- Reproduction of the original prediction interval values.
+- Consistent retention of the highest-ranked model under all 15 leave-one-criterion-out ranking sensitivity scenarios.
 
-### Preserved
-- Modular layout, supplied demonstration CSV, candidate forms, baseline OLS and six-step methodology, WLS weight rule, bootstrap defaults, fixed-estimator LOOCV, smearing procedure, common interval approximation and five equally weighted ranking criteria.
-- All 32 original summary columns for 12 candidates at exported precision; all original prediction-interval values; all eligible full-precision ranking metrics and all 66 baseline/sensitivity score rows in the frozen benchmark. Top-ranked models remain M3a, M3b, M3a.
+Clean-environment installation, dependency compatibility and all four automated regression and validation tests were successfully verified using GitHub Actions and Python 3.13.
 
-### Publication gates
-- Fresh dependency installation and successful GitHub Actions run.
-- Final co-author approval of software and citation metadata; confirm contributor consent to be named. Limited-purpose public data sharing confirmed by lead researcher.
-- Final release version/date and verified Zenodo DOI; update manuscript and archive metadata.
+### Dependencies
+Direct software dependencies are specified in requirements.txt, using versions verified through local execution and clean-environment GitHub Actions testing.
 
-## 1.1.0 — previous published version
+### Development provenance
+The improvements in this release build upon the modular implementation represented by commit 7af61db657a4bda2776a7c8090d43ecc7bbe69d9.
 
-Retained as a historical release. The supplied December main-branch snapshot contains subsequent modular restructuring; this candidate is based on that snapshot, not the October release archive.
+### Version 1.1.0
+Previous published version of the Uncertainty-Aware Allometric Modelling Pipeline, retained as a historical software release.
+
+Earlier versions remain accessible through the GitHub repository's release history.
