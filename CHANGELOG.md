@@ -17,6 +17,14 @@ This release introduces a modular software architecture, expanded analytical fun
 - Automated numerical regression and input validation tests.
 - Numerical benchmark fixtures for reproducibility testing.
 
+### Improved and corrected
+- Enhanced input validation, resampling safeguards and error handling.
+- Corrected predictor-axis labels for composite diameter–height models.
+- Corrected influence diagnostics for OLS and WLS.
+- Improved consistency of configurable confidence and significance levels.
+- Added deterministic ordering of tied composite-ranking scores.
+- Introduced automated reproducibility verification through GitHub Actions.
+
 ### Scientific reproducibility
 The established candidate model formulations, baseline ordinary least squares fitting, six-step statistical methodology, composite-ranking criteria and demonstration dataset are preserved.
 
