@@ -1,12 +1,12 @@
 # Uncertainty-Aware Allometric Modelling Pipeline
 
-**Version 1.2.0-rc.1 — release candidate for technical verification; not yet the definitive release.**
+**Version 1.2.0**
 
 A reproducible Python workflow for developing and evaluating tree-level allometric biomass equations, with explicit statistical diagnostics and uncertainty reporting. The software accompanies the manuscript:
 
 **Uncertainty-Aware Allometric Biomass Modelling for Forest Carbon Monitoring: A Reproducible Pipeline Demonstrated in Restored Mangroves in Kenya**
 
-The demonstration uses three destructive-harvest datasets for restored *Rhizophora mucronata* in Gazi Bay, Kenya. The software ranks eligible equations; final equation retention requires analyst review of biological plausibility. It does not perform stand-level carbon accounting or certify compliance with carbon MRV methodologies.
+The demonstration uses three destructive-harvest datasets for restored *Rhizophora mucronata* in Gazi Bay, Kenya. The software ranks eligible equations, while final equation retention requires analyst review of biological plausibility. It does not perform stand-level carbon accounting or certify compliance with carbon MRV methodologies.
 
 ## Repository structure
 
@@ -37,9 +37,9 @@ CHANGELOG.md                              # version history and changes
 RELEASE_CHECKLIST.md                      # author-controlled publication checks
 ```
 
-## Installation and execution
+## Installation and computing environmnet
 
-The release candidate was executed with Python 3.13.5 on Linux, using the exact direct dependencies in `requirements.txt`. Other operating systems and Python versions have not yet been verified. A clean installation using these pins remains a release gate (see the checklist).
+The pipeline was tested with Python 3.13.5 on Linux using the exact direct dependencies specified in `requirements.txt`. Successful installation, dependency compatibility and numerical reproducibility were subsequently verified in a clean GitHub Actions environment using Python 3.13. Note: Other operating systems and Python versions have not been verified..
 
 Download or clone the **entire repository**, not only the entry-point script, and run the following commands from its root. On Windows:
 
@@ -63,7 +63,19 @@ The output directory defaults to `outputs/`. Use a new output directory for each
 
 ## Dataset and input schema
 
-The demonstration comprises 73 trees: 5-year cohort (n = 11), 6-year cohort (n = 12), and 12-year cohort (n = 50). As documented in the earlier repository, the tree-level data were provided by the original authors and harmonised from datasets associated with Kairo (2001), Tamooh et al. (2009), and Kairo et al. (2008); the 12-year dataset provenance is also documented in Lang'at (2011) in the manuscript. The demonstration CSV is unchanged from the supplied main-branch snapshot.
+The demonstration comprises 73 trees: 5-year cohort (n = 11), 6-year cohort (n = 12), and 12-year cohort (n = 50). The tree-level data were provided by the original authors and harmonised from datasets associated with Kairo (2001), Tamooh et al. (2009), and Kairo et al. (2008); the 12-year dataset provenance is also documented in Lang'at (2011).
+
+These three cohorts are demonstration datasets, not replicated stand-age treatments. Dataset rights are separate from the software licence; see `DATA_USE_NOTICE.txt`.
+
+Preparing your own dataset
+
+Researchers wishing to apply the pipeline to their own destructive-harvest datasets should use the accompanying Gazi Bay demonstration dataset as a reference template for data preparation and formatting.
+
+Input datasets should follow the same tabular structure, variable naming conventions, measurement units and data organisation described below, with each row representing an individual sampled tree.
+
+Once the dataset has been prepared and saved in CSV format, users should update the relevant input file and analytical settings in `config.py` before executing the pipeline.
+
+The pipeline incorporates input validation procedures to identify incompatible, missing or invalid observations before model fitting.
 
 | Column | Description | Requirement |
 |---|---|---|
@@ -72,9 +84,17 @@ The demonstration comprises 73 trees: 5-year cohort (n = 11), 6-year cohort (n =
 | `height` | Total tree height, in m | Optional column; all values must be positive finite numeric if present |
 | `agb` | Total above-ground biomass, in kg dry weight | Positive finite numeric |
 
-Column names are stripped of leading/trailing whitespace and converted to lower case. The pipeline rejects invalid rows rather than silently dropping or altering measurements. Each requested cohort requires at least five observations, sufficient variability and a full-rank model matrix; this computational minimum is not a recommendation for sampling adequacy. If height is unavailable, omit its entire column to evaluate M1 only. If some heights are missing, prepare and document a scientifically justified dataset before analysis. A rank-deficient candidate or incomplete LOOCV causes the run to fail explicitly. Check diameter measurement conventions before pooling datasets; the harmonised column name alone does not establish identical field protocols.
+## Input requirements and data quality
 
-These three cohorts are demonstration datasets, not replicated stand-age treatments. Dataset rights are separate from the software licence; see `DATA_USE_NOTICE.txt`.
+The pipeline automatically standardises column names and validates input data before model fitting. Invalid observations are flagged rather than silently removed or modified. Each cohort requires a minimum of five observations and sufficient variability for model fitting. This computational minimum should not be interpreted as a recommendation for statistically adequate sampling.
+
+Where height measurements are unavailable, users may omit the height column to evaluate diameter-only models (M1). Where height measurements are partially missing, users should apply and document a scientifically justified data preparation procedure before analysis.
+
+Users should ensure consistency in measurement units and field measurement protocols, particularly diameter measurement conventions, before combining datasets.
+
+Input validation and analytical safeguards:
+
+The pipeline explicitly flags rank-deficient model matrices and incomplete leave-one-out cross-validation (LOOCV), terminating the affected run rather than reporting potentially unreliable results.
 
 ## Configuration
 
@@ -162,15 +182,21 @@ Expected demonstration results:
 | 6 years | M3b | OLS | 1.5940 | 0.9653 | 0.9487 | 1.7405 |
 | 12 years | M3a | OLS | 1.0555 | 0.9471 | 0.9411 | 4.8708 |
 
-All 15 omitted-criterion scenarios retain the same top-ranked model as the corresponding baseline. All 60,000 bootstrap draws were valid in this demonstration. The GitHub Actions workflow is included for clean-install verification; its successful execution has not yet been confirmed.
+All 15 omitted-criterion scenarios retain the same top-ranked model as the corresponding baseline. All 60,000 bootstrap draws were valid in this demonstration. Automated regression and validation tests were successfully executed in a clean GitHub Actions environment, confirming numerical reproducibility, dependency compatibility and the operation of the implemented input validation safeguards.
 
 ## Scope and limitations
 
-The pipeline is designed for equation development, not a complete carbon MRV system. The chosen inverse-square weights may not adequately describe variance in other datasets. Fixed-estimator LOOCV and bootstrap do not account for uncertainty from the complete estimator/model selection process. A global smearing factor may not fully correct conditional bias under heteroscedasticity. The common unweighted interval approximation is not an estimator-specific WLS prediction interval, does not include uncertainty in the smearing factor, and its empirical coverage has not been established. The β1 interval width is an operational ranking criterion; it is not inherently comparable across different predictor parameterisations. AIC comparisons depend on the assumed likelihood/variance structure. Ranking sensitivity to omission of one criterion is not a general measure of model stability or robustness to data perturbations. Users should evaluate sampling design, measurement conventions, applicability and biological plausibility before applying any equation.
+The pipeline provides a structured and reproducible framework for uncertainty-aware allometric model development, evaluation and selection. It is designed to support forest biomass estimation and carbon accounting across species and forest ecosystems, rather than serve as a complete carbon MRV system.
 
-## Citation and release status
+The statistical procedures implemented in the pipeline are based on defined modelling assumptions and analytical criteria. Users should consider their suitability in relation to the characteristics of their datasets and intended applications. Particular attention should be given to sampling adequacy, structural range, measurement consistency, statistical assumptions and the biological plausibility of the resulting equations.
 
-Use the author information and software version in `CITATION.cff`. The manuscript is not represented here as a published journal article. The previous repository identified `10.5281/zenodo.22789431` as its Zenodo concept DOI; its status and DOI type must be confirmed before the definitive release. Do not cite that identifier as the version-specific DOI of this candidate. The definitive `1.2.0` citation, publication date and version-specific DOI should be recorded once confirmed by the authors and archive.
+The pipeline supports informed model selection through statistical evaluation and uncertainty quantification, while retaining scientific judgement as an integral part of the model selection process.
+
+## Citation
+
+When citing this software, use the author information and version details provided in CITATION.cff.
+
+Versioned releases of the pipeline are archived on Zenodo to ensure long-term accessibility and scientific reproducibility. Users should cite the specific archived software version used in their analysis.
 
 ## Licence and data use
 
