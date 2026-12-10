@@ -1,10 +1,11 @@
-"""Visualization functions for the allometric pipeline."""
+"""Visualisation functions for the allometric pipeline."""
 
 import numpy as np
 import matplotlib.pyplot as plt
 import matplotlib.gridspec as gridspec
 from scipy import stats
 import config
+import utils
 from methods.modeling import MODEL_NAMES
 
 
@@ -20,7 +21,7 @@ def plot_cohort(cohort_results, top_ranked_result, cohort):
         f"[{r['estimator']}] | n={r['n']}",
         fontsize=14, fontweight='bold', y=0.98
     )
-    gs = gridspec.GridSpec(3, 3, figure=fig, hspace=0.45, wspace=0.35)
+    gs = gridspec.GridSpec(3, 3, figure=fig, hspace=0.55, wspace=0.42, left=0.06, right=0.97, bottom=0.07, top=0.90)
 
     y      = r['y']
     y_hat  = r['final']['y_hat']
@@ -43,7 +44,7 @@ def plot_cohort(cohort_results, top_ranked_result, cohort):
             np.column_stack([np.ones(100), x_line])
         )
     ax1.plot(x_line, y_line, color= config.COLOURS['ols'], lw=2, label=r['estimator'])
-    ax1.set_xlabel('ln(DBH)', fontsize=9)
+    ax1.set_xlabel({'dbh':'ln(DBH)', 'dbh_h':'ln(DBH) (height held fixed)', 'dbh2h':'ln(DBH²·H)', 'dbhh':'ln(DBH·H)'}[r['model_form']], fontsize=9)
     ax1.set_ylabel('ln(AGB)', fontsize=9)
     ax1.set_title('Log-log Regression', fontsize=10)
     ax1.legend(fontsize=8)
@@ -69,18 +70,18 @@ def plot_cohort(cohort_results, top_ranked_result, cohort):
         dbh_r = r['dbh_range']
         pc    = r['pi_curve']
         ax3.fill_between(dbh_r, pc['pi_lower_kg'], pc['pi_upper_kg'],
-                         alpha=0.2, color= config.COLOURS['pi'], label= '95% PI')
+                         alpha=0.2, color= config.COLOURS['pi'], label= f'{utils.ci_label()} PI')
         ax3.fill_between(dbh_r, pc['ci_lower_kg'], pc['ci_upper_kg'],
-                         alpha=0.4, color= config.COLOURS['ci'], label= '95% CI')
+                         alpha=0.4, color= config.COLOURS['ci'], label= f'{utils.ci_label()} CI')
         ax3.plot(dbh_r, pc['y_hat_kg'],
                  color= config.COLOURS['ols'], lw=2, label= 'Predicted')
         # Use raw DBH for all model forms
         dbh_obs = np.exp(r['X'][:, 1]) if r['model_form'] == 'dbh' else r['dbh_vals']
         ax3.scatter(dbh_obs, y_kg, color= config.COLOURS['scatter'],
-                    edgecolors='white', zorder=3, s=60, label='Observed')
+                    edgecolors='white', zorder=3, s=60, label='Observed (actual heights)' if r['model_form'] != 'dbh' else 'Observed')
     ax3.set_xlabel('DBH (cm)', fontsize=9)
     ax3.set_ylabel('AGB (kg)', fontsize=9)
-    ax3.set_title('Prediction & Confidence Intervals', fontsize=10)
+    ax3.set_title('Prediction & confidence intervals' + ('\n(height fixed at cohort mean)' if r['model_form'] != 'dbh' else ''), fontsize=10)
     ax3.legend(fontsize=7)
     ax3.grid(True, color= config.COLOURS['grid'], alpha=0.8)
 
@@ -133,7 +134,7 @@ def plot_cohort(cohort_results, top_ranked_result, cohort):
     ax7.axvline(r['final']['params'][1], color= config.COLOURS['ols'],
                 lw=2, linestyle='-', label=f'Point={r["final"]["params"][1]:.3f}')
     ax7.axvline(ci_lo, color='red', lw=1.5, linestyle='--',
-                label=f'95% CI [{ci_lo:.3f}, {ci_hi:.3f}]')
+                label=f'{utils.ci_label()} CI [{ci_lo:.3f}, {ci_hi:.3f}]')
     ax7.axvline(ci_hi, color='red', lw=1.5, linestyle='--')
     b1_desc = ('DBH coefficient' if r['model_form'] == 'dbh_h'
                else 'allometric exponent')
@@ -150,8 +151,10 @@ def plot_cohort(cohort_results, top_ranked_result, cohort):
     y_true_cv  = r['y'][valid_mask]
     ax8.scatter(y_true_cv, y_cv_valid, color= config.COLOURS['bootstrap'],
                 edgecolors='white', zorder=3, s=60)
-    lim2 = [min(y_true_cv.min(), y_cv_valid.min()) * 0.95,
-            max(y_true_cv.max(), y_cv_valid.max()) * 1.05]
+    lo = min(y_true_cv.min(), y_cv_valid.min())
+    hi = max(y_true_cv.max(), y_cv_valid.max())
+    pad = max((hi-lo)*0.05, 1e-6)
+    lim2 = [lo-pad, hi+pad]
     ax8.plot(lim2, lim2, 'k--', lw=1, alpha=0.7)
     ax8.set_xlabel('Observed ln(AGB)', fontsize=9)
     ax8.set_ylabel('LOOCV Predicted ln(AGB)', fontsize=9)
@@ -173,8 +176,7 @@ def plot_cohort(cohort_results, top_ranked_result, cohort):
     ax9.legend(fontsize=8)
     ax9.grid(True, color= config.COLOURS['grid'], alpha=0.8)
 
-    plt.tight_layout(rect=[0, 0, 1, 0.96])
     fname = f"{config.OUTPUT_DIR}/{cohort}yr_{r['model_form']}_diagnostics.png"
-    plt.savefig(fname, dpi=150, bbox_inches='tight')
+    plt.savefig(fname, dpi=300, bbox_inches='tight')
     plt.close()
     print(f"\n  Figure saved: {fname}")
