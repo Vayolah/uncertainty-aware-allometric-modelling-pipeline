@@ -36,10 +36,10 @@ CITATION.cff                              # software citation metadata
 LICENSE                                   # MIT code licence
 DATA_USE_NOTICE.txt                       # separate dataset-use terms
 CHANGELOG.md                              # version history and changes
-RELEASE_CHECKLIST.md                      # author-controlled publication checks
+VALIDATION_REPORT.md                      # computational validation evidence
 ```
 
-## Installation and computing environmnet
+## Installation and computing environment
 
 The pipeline was tested with Python 3.13.5 on Linux using the exact direct dependencies specified in `requirements.txt`. Successful installation, dependency compatibility and numerical reproducibility were subsequently verified in a clean GitHub Actions environment using Python 3.13. Note: Other operating systems and Python versions have not been verified..
 
@@ -186,7 +186,7 @@ Expected demonstration results:
 
 All 15 omitted-criterion scenarios retain the same top-ranked model as the corresponding baseline. All 60,000 bootstrap draws were valid in this demonstration. Automated regression and validation tests were successfully executed in a clean GitHub Actions environment, confirming numerical reproducibility, dependency compatibility and the operation of the implemented input validation safeguards.
 
-## Scope and limitations
+## Scope and responsible use
 
 The pipeline provides a structured and reproducible framework for uncertainty-aware allometric model development, evaluation and selection. It is designed to support forest biomass estimation and carbon accounting across species and forest ecosystems, rather than serve as a complete carbon MRV system.
 
@@ -196,7 +196,7 @@ The pipeline supports informed model selection through statistical evaluation an
 
 ## Citation
 
-When citing this software, use the author information and version details provided in CITATION.cff.
+When citing this software, use the author information and version details provided in CITATION.cff
 
 Versioned releases of the pipeline are archived on Zenodo to ensure long-term accessibility and scientific reproducibility. Users should cite the specific archived software version used in their analysis.
 
