@@ -188,7 +188,7 @@ All 15 omitted-criterion scenarios retain the same top-ranked model as the corre
 
 ## Scope and responsible use
 
-The pipeline provides a structured and reproducible framework for uncertainty-aware allometric model development, evaluation and selection. It is designed to support forest biomass estimation and carbon accounting across species and forest ecosystems, rather than serve as a complete carbon MRV system.
+The pipeline provides a structured and reproducible framework for uncertainty-aware allometric model development, evaluation and selection. It is intended to be adaptable to other species and forest ecosystems. It has been demonstrated only on restored *Rhizophora mucronata* in Gazi Bay, and it does not serve as a complete carbon MRV system.
 
 The statistical procedures implemented in the pipeline are based on defined modelling assumptions and analytical criteria. Users should consider their suitability in relation to the characteristics of their datasets and intended applications. Particular attention should be given to sampling adequacy, structural range, measurement consistency, statistical assumptions and the biological plausibility of the resulting equations.
 
