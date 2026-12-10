@@ -2,13 +2,15 @@
 
 **Version 1.2.0**
 
-A reproducible Python workflow for developing and evaluating tree-level allometric biomass equations, with explicit statistical diagnostics and uncertainty reporting. The software accompanies the manuscript:
+A modular and reproducible Python workflow for developing and evaluating allometric biomass equations, integrating statistical diagnostics, uncertainty quantification, predictive performance assessment and transparent model selection. The software accompanies the manuscript:
 
 **Uncertainty-Aware Allometric Biomass Modelling for Forest Carbon Monitoring: A Reproducible Pipeline Demonstrated in Restored Mangroves in Kenya**
 
 The demonstration uses three destructive-harvest datasets for restored *Rhizophora mucronata* in Gazi Bay, Kenya. The software ranks eligible equations, while final equation retention requires analyst review of biological plausibility. It does not perform stand-level carbon accounting or certify compliance with carbon MRV methodologies.
 
-## Repository structure
+## Software architecture and repository structure
+
+The pipeline adopts a modular software architecture that separates data preparation, statistical modelling, model ranking, visualisation, output generation and configuration into dedicated components. This design enhances code readability, maintainability, extensibility and reproducibility, while providing a structured foundation for application across different forest ecosystems and destructive-harvest datasets.
 
 ```text
 uncertainty_aware_allometric_pipeline.py   # command-line entry point
@@ -67,7 +69,7 @@ The demonstration comprises 73 trees: 5-year cohort (n = 11), 6-year cohort (n =
 
 These three cohorts are demonstration datasets, not replicated stand-age treatments. Dataset rights are separate from the software licence; see `DATA_USE_NOTICE.txt`.
 
-Preparing your own dataset
+**Preparing your own dataset**
 
 Researchers wishing to apply the pipeline to their own destructive-harvest datasets should use the accompanying Gazi Bay demonstration dataset as a reference template for data preparation and formatting.
 
@@ -92,7 +94,7 @@ Where height measurements are unavailable, users may omit the height column to e
 
 Users should ensure consistency in measurement units and field measurement protocols, particularly diameter measurement conventions, before combining datasets.
 
-Input validation and analytical safeguards:
+**Input validation and analytical safeguards**
 
 The pipeline explicitly flags rank-deficient model matrices and incomplete leave-one-out cross-validation (LOOCV), terminating the affected run rather than reporting potentially unreliable results.
 
