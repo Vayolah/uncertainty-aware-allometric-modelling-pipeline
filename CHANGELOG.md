@@ -41,7 +41,7 @@ Direct software dependencies are specified in requirements.txt, using versions v
 ### Development provenance
 The improvements in this release build upon the modular implementation represented by commit 7af61db657a4bda2776a7c8090d43ecc7bbe69d9.
 
-### Version 1.1.0
+## Version 1.1.0
 Previous published version of the Uncertainty-Aware Allometric Modelling Pipeline, retained as a historical software release.
 
 Earlier versions remain accessible through the GitHub repository's release history.
