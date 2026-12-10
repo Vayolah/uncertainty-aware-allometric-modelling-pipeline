@@ -6,7 +6,7 @@ The harmonised demonstration dataset comprises destructive-harvest observations
 from restored Rhizophora mucronata stands at Gazi Bay, Kenya. The original data
 were made available to the lead researcher with permission from the respective
 data owners. Public sharing of the harmonised dataset for the limited purposes
-below has been authorised, as confirmed by the lead researcher.
+below has been authorised.
 
 The dataset is provided specifically for testing and evaluating the accompanying
 Python pipeline, reproducing the analytical workflow and results reported in
