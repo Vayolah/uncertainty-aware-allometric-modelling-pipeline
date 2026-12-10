@@ -38,8 +38,8 @@ abstract: >-
   weighted least squares, bootstrap confidence intervals, leave-one-out
   cross-validation, back-transformation bias correction and prediction
   intervals, alongside composite model ranking and ranking sensitivity
-  analysis. The software supports transparent biomass estimation and
-  carbon accounting across species and forest ecosystems. Its application
+  analysis. The software supports transparent biomass model development and
+  is intended to be adaptable to other species and forest ecosystems. Its application
   is demonstrated using harmonised destructive-harvest data from restored
   Rhizophora mucronata stands at Gazi Bay, Kenya. The MIT licence applies
   to the software only. The demonstration dataset is subject to the
